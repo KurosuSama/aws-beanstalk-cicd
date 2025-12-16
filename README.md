@@ -1,57 +1,62 @@
-# AWS Beanstalk App Stack
-Cloud-native application deployed automatically via CI/CD Git Actions on AWS Elastic Beanstalk using PaaS model
+# AWS Elastic Beanstalk PaaS Stack
 
-## 🛠️ Technologies Used
+![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=for-the-badge&logo=amazon-aws&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/github%20actions-%232671E5.svg?style=for-the-badge&logo=githubactions&logoColor=white)
+![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 
-### Cloud Services Stack (AWS)
+Cloud-native application deployment using AWS Elastic Beanstalk (PaaS) and a fully automated CI/CD pipeline via GitHub Actions.
 
-This is the core set of services required to run the application in the cloud:
+## Project Objective
 
-* **Web Server / Reverse Proxy:** EC2 + AWS Load Balancer (ELB)
-* **Application Server:** AWS Elastic Beanstalk (Tomcat Platform)
+The goal was to migrate a legacy application to a **Platform-as-a-Service (PaaS)** model. This transition aimed to eliminate manual server administration, improve security, and ensure centralized observability and scalability.
+
+### Case Study: Manual Administration vs. PaaS Automation
+
+This project resolves specific operational bottlenecks found in the traditional server-based approach:
+
+| Feature | Legacy Approach (The Problem) | Modern Approach (AWS PaaS) |
+| :--- | :--- | :--- |
+| **Deployment** | **Manual & Slow.** Required manual code pulls and build steps on servers. High risk of human error. | **Automated.** GitHub Actions builds and deploys artifacts automatically. Zero-touch delivery. |
+| **Security** | **Weak.** Sensitive data hardcoded; required direct SSH access to production servers. | **Secure.** Credentials managed via GitHub Secrets. No SSH access required. |
+| **Auto-Healing** | **None.** Application crashes required manual intervention to restart services. | **Native.** Beanstalk automatically detects and replaces unhealthy instances. |
+| **Observability** | **Fragmented.** Logs stored locally on instances; no real-time metrics. | **Centralized.** Amazon CloudWatch aggregates logs and health metrics in one dashboard. |
+| **Management** | **High Overhead.** Manual OS patching and environment configuration. | **Managed PaaS.** AWS handles platform updates, load balancing, and provisioning. |
+| **Scalability** | **Static.** Fixed capacity regardless of traffic load. | **Dynamic.** Auto Scaling Groups adjust capacity based on demand. |
+
+## Technology Stack
+
+**Cloud Infrastructure (AWS):**
+* **App Platform:** Elastic Beanstalk (Tomcat)
+* **Load Balancer:** AWS Application Load Balancer (ALB)
 * **Database:** Amazon RDS (MySQL)
 * **Message Broker:** Amazon MQ (RabbitMQ)
 * **Cache:** Amazon ElastiCache (Memcached)
-* **Monitoring**: Amazon CloudWatch
+* **Monitoring & Logs:** Amazon CloudWatch
 
-### Development & Deployment
-
-These tools are used to build, manage, and deploy the stack:
-
-* **Build Tool:** Maven
-* **CI/CD Pipeline:** GitHub Actions
+**CI/CD & DevOps:**
+* **Pipeline:** GitHub Actions
 * **Artifact Storage:** Amazon S3
-* **Environment Management:** AWS Elastic Beanstalk
+* **Build Tool:** Maven
 
-## 💡 Motivation
+### Configuration & Secrets
 
-After deploying the project on a remote server and administering it, several problems arose with management, scaling, updating and security. The main one in my opinion is human factor, all actions required actions from the "human" side. I wasn't satisfied with this, so I decided to try to deploy the stack using the AWS PAAS architecture + automate the application delivery and infrastructure provisioning by implementing the CI/CD process
+Sensitive configuration and credentials are strictly separated from the codebase. All critical data is encrypted and managed via GitHub Secrets, which are injected into the application environment during the deployment process.
 
-For the project, I took Beanstalk running on the Tomcat, which I was familiar, and at that time, a completely new GitHub Actions. The main task is to implement a solution that would eliminate the shortcomings that existed before
+**Required GitHub Secrets:**
 
-## ⚙️ Key Improvements
+* **AWS Permissions:**
+    * `AWS_ACCESS_KEY_ID`
+    * `AWS_SECRET_ACCESS_KEY`
 
-### Previously (The Old Way)
+* **Application Services:**
+    * `DB_END`, `DB_USER`, `DB_PASS` (RDS Connection)
+    * `MQ_URL`, `MQ_USER`, `MQ_PASS` (Amazon MQ Message Broker)
+    * `MEM_HOST` (ElastiCache Endpoint)
 
-The previous deployment strategy relied heavily on manual configuration and direct server access. While functional for a small scale, this approach introduced critical security risks, lacked centralized observability, and required significant operational effort for maintenance.
+## CI/CD Pipeline Workflow
 
-This approach had several significant drawbacks:
+The deployment process is fully automated and triggered by changes to the `main` branch:
 
-* **Security Risks:** Sensitive configuration data was hardcoded directly into the source code. Additionally, maintenance required direct SSH access to production servers, making it difficult to control or audit who accessed the system.
-* **Inefficient Deployment:** Updates were manual and decentralized. To deploy a new version, we had to manually pull code changes on every single server individually, which often led to delays and version inconsistencies across the infrastructure.
-* **Lack of Observability:** The system lacked a centralized dashboard or monitoring solution. We had no real-time visibility into server health, making it impossible to diagnose issues without manually inspecting each instance.
-* **No Auto-Healing:** There was no fault tolerance mechanism. If an application instance crashed, it required manual intervention to restart, leading to unavoidable downtime.
-* **Operational Overhead:** Scaling the infrastructure or managing multiple servers required repetitive manual actions, significantly increasing the risk of human error.
-
-### Current Solution (New Architecture)
-
-To address these challenges, we migrated the application to **AWS Elastic Beanstalk**, utilizing a fully automated CI/CD pipeline via **GitHub Actions**. This transition to a Platform-as-a-Service (PaaS) model eliminated manual server management and ensured a robust, production-ready environment.
-
-Key benefits of the new architecture:
-
-* **Enhanced Security:** Credentials and sensitive data are removed from the source code. They are now securely managed via GitHub Secrets and injected as environment variables during runtime, following security best practices.
-* **Automated CI/CD Pipeline:** The deployment process is fully automated. Any code push triggers a GitHub Action that builds the artifact (Maven), uploads it to S3, and updates the Beanstalk environment without human intervention.
-* **Management:** Configuration changes, environment variables, and platform updates are handled directly through the AWS Console. This abstracts away the underlying infrastructure complexity, allowing for easy adjustments without direct server access.
-* **Centralized Observability**: System monitoring is centralized through Amazon CloudWatch integration. This aggregates logs, metrics, and health status into a single interface, giving us real-time insight into infrastructure health without manual checks.
-* **High Availability & Auto-Healing:** The infrastructure is now self-healing. AWS Elastic Beanstalk automatically monitors instance health; if a server fails, it is automatically replaced, minimizing downtime.
-* **Scalability:** We utilize a Load Balancer and Auto Scaling Groups. The system can automatically add or remove instances based on traffic load, ensuring performance efficiency without manual scaling.
+1.  **Build & Test:** The workflow initializes an Ubuntu runner, sets up the JDK, and compiles the Java application using Maven to generate the build artifact (`.war`).
+2.  **Artifact Upload:** The artifact is uploaded to a versioned **Amazon S3** bucket. A unique version label (based on Run ID) is generated to ensure traceability and rollback capabilities.
+3.  **Deployment:** The pipeline triggers an AWS Elastic Beanstalk update. Beanstalk pulls the new artifact from S3 and performs a deployment to the running EC2 instances.
